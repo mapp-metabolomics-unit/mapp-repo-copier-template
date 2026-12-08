@@ -114,6 +114,16 @@ common_filename_pattern:
   required: False
   default: "*mapp_01_*.mzML"
 
+organism_column:
+  type: str
+  help: The header of the organism column in the metadata sheet.
+  required: true
+  default: source_taxon
+  validator: >-
+    {% if not organism_column | trim %}
+    Enter the header of the organism column.
+    {% endif %}
+
 target_variable:
   type: str
   help: The target variable for the analysis (optional)

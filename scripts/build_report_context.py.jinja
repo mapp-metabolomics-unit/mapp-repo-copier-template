@@ -15,13 +15,13 @@ import yaml
 COLUMN_DESCRIPTIONS = {
     "sample_type": "Sample classification (e.g. sample, QC, blank).",
     "ATTRIBUTE_condition": "Biological condition or treatment label.",
-    "source_taxon": "Organism or source taxonomy provided in the metadata.",
+    {{ organism_column | tojson }}: "Organism or source taxonomy provided in the metadata.",
 }
 
 CATEGORICAL_COLUMNS = [
     "sample_type",
     "ATTRIBUTE_condition",
-    "source_taxon",
+    {{ organism_column | tojson }},
 ]
 
 
