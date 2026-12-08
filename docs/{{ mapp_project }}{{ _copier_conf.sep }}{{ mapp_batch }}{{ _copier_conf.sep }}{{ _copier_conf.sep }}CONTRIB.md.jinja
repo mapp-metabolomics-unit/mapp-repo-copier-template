@@ -9,6 +9,8 @@ sg commons-users -c './copy_files.sh -i /mnt/bigdata/mapp/public/QE_HFX_unifr/co
 
 ### Transfer the metadata to the msdata folder
 
+With the MAPP platform, `mapp analysis-start --batch {{mapp_batch}}` writes `{{mapp_batch}}_metadata.tsv` and `copier-data.yml`. Apply the template with `copier copy --data-file copier-data.yml gh:mapp-metabolomics-unit/mapp-repo-copier-template <destination>` and place the sheet in this batch's `metadata/treated/` directory. For a hand-made sheet, follow [Taxonomy handling](#taxonomy-handling).
+
 ```bash
 cd ./docs/{{mapp_project}}/{{mapp_batch}}/
 cp ./metadata/treated/{{mapp_batch}}_metadata.tsv /media/nvme8tb/msdata/{{mapp_project}}/{{mapp_batch}}/{{mapp_batch}}_metadata.tsv
@@ -80,7 +82,7 @@ Run the following command to get the taxonomy for the results:
 1. resolve
 
 ```bash
-taxonomical-utils resolve-taxa --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --org-column-header source_taxon
+taxonomical-utils resolve-taxa --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --org-column-header {{ organism_column | quote }}
 ```
 
 2. retrieve upper taxa lineage
@@ -96,16 +98,16 @@ taxonomical-utils append-wd-id --input-file docs/{{mapp_project}}/{{mapp_batch}}
 ```
 
 ```bash
-taxonomical-utils merge --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --resolved-taxa-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --upper-taxa-lineage-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/metadata_upper_taxa_lineage.csv --wd-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_wd.csv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/treated/{{mapp_batch}}_metadata.tsv --org-column-header source_taxon
+taxonomical-utils merge --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --resolved-taxa-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --upper-taxa-lineage-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/metadata_upper_taxa_lineage.csv --wd-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_wd.csv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/treated/{{mapp_batch}}_metadata.tsv --org-column-header {{ organism_column | quote }}
 ```
 
 Alternatively you can run all commands at ounce by running the following command:
 
 ```bash
-taxonomical-utils resolve-taxa --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --org-column-header source_taxon && \
+taxonomical-utils resolve-taxa --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --org-column-header {{ organism_column | quote }} && \
 taxonomical-utils append-taxonomy --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/metadata_upper_taxa_lineage.csv && \
 taxonomical-utils append-wd-id --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_wd.csv && \
-taxonomical-utils merge --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --resolved-taxa-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --upper-taxa-lineage-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/metadata_upper_taxa_lineage.csv --wd-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_wd.csv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/treated/{{mapp_batch}}_metadata.tsv --org-column-header source_taxon
+taxonomical-utils merge --input-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata.tsv --resolved-taxa-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_metadata_resolved.csv --upper-taxa-lineage-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/metadata_upper_taxa_lineage.csv --wd-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/original/{{mapp_batch}}_wd.csv --output-file docs/{{mapp_project}}/{{mapp_batch}}/metadata/treated/{{mapp_batch}}_metadata.tsv --org-column-header {{ organism_column | quote }}
 ```
 
 ```bash
@@ -197,7 +199,7 @@ repond_params:
   top_to_output: 1 # Top X for final ouput
   ppm_tol: 2 # ppm tol to be used for ms1 match
   polarity: '{% if ionization_mode == "positive" %}pos{% else %}neg{% endif %}' # ion mode you are working with (pos or neg)
-  organism_header: 'source_taxon' # Mandatory: header of your samples' organism in metadata file
+  organism_header: '{{ organism_column | replace("'", "''") }}' # Mandatory: header of your samples' organism in metadata file
   var_one_header: '{{target_variable}}' # Optional (Run_line_x_line parameter)
 
   sampletype_header: 'sample_type' # The header for a column describing the sample type (sample, BK or QC)
@@ -428,7 +430,7 @@ to_combine_vertically:
 
 to_combine_horizontally:
   factor_name: 
-    #  - "source_taxon"
+    #  - {{ organism_column | tojson }}
 
 
 multi_series:
